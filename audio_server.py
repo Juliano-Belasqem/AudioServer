@@ -8,6 +8,7 @@ from pycaw.pycaw import AudioUtilities
 import comtypes
 from diagnostics import bp as diagnostics_bp
 from offers import bp as offers_bp
+from calls import bp as calls_bp
 from network_service import start_mdns
 from music_provider import get_provider, provider_catalog
 
@@ -16,7 +17,7 @@ SOUNDS_DIR=r'C:\Sounds'; SUPPORTED_EXTENSIONS={'.mp3','.wav','.ogg','.flac'}
 SETTINGS_FILE=os.path.join(PROJECT_DIR,'local_settings.json'); BACKUP_DIR=os.path.join(PROJECT_DIR,'backups')
 LOG_DIR=os.path.join(PROJECT_DIR,'logs'); LOG_FILE=os.path.join(LOG_DIR,'audio_server.log')
 PLAYER_SCRIPT=os.path.join(PROJECT_DIR,'device_player.py')
-app=Flask(__name__); app.register_blueprint(diagnostics_bp); app.register_blueprint(offers_bp); pygame.mixer.init(); START_TIME=time.time()
+app=Flask(__name__); app.register_blueprint(diagnostics_bp); app.register_blueprint(offers_bp); app.register_blueprint(calls_bp); pygame.mixer.init(); START_TIME=time.time()
 lock=threading.RLock(); history=deque(maxlen=250); request_times=defaultdict(deque); current_sound=None; current_priority='normal'
 duck_lock=threading.Lock(); spotify_original_volumes={}; duck_active=False
 queue_lock=threading.Condition(); playback_queue=[]; queue_seq=0; current_item=None; stop_worker=False
