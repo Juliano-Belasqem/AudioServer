@@ -59,7 +59,7 @@ def generate(name,text):
 
 @bp.get('/calls')
 def calls_get():
- d=_load();recent=d.get('recent',[]);known={x.get('sound') for x in recent}
+ d=_load();recent=[x for x in d.get('recent',[]) if os.path.isfile(os.path.join(OUTPUT_DIR,os.path.basename(x.get('sound',''))+'.mp3'))];known={x.get('sound') for x in recent}
  if os.path.isdir(OUTPUT_DIR):
   for filename in sorted(os.listdir(OUTPUT_DIR)):
    match=re.fullmatch(r'(.+)-([0-9a-f]{16})\.mp3',filename)
@@ -97,3 +97,21 @@ def calls_delete():
  d['recent']=[x for x in d['recent'] if x.get('sound')!=sound]
  _save(d)
  return jsonify({'ok':True})
+
+@bp.post('/calls/rename')
+def calls_rename():
+ data=request.get_json(silent=True) or {}
+ sound=data.get('sound');name=str(data.get('name') or '').strip()
+ if not name or not isinstance(sound,str) or not re.fullmatch(r'Chamadas/[A-Za-z0-9_-]+-[0-9a-f]{16}',sound):
+  return jsonify({'error':'Nome ou chamada inválida'}),400
+ key=sound[-16:];old=os.path.join(OUTPUT_DIR,sound.split('/')[1]+'.mp3');new=_path(key,name)
+ if not os.path.isfile(old):return jsonify({'error':'Chamada não encontrada'}),404
+ if os.path.normcase(old)!=os.path.normcase(new) and os.path.exists(new):return jsonify({'error':'Já existe uma chamada com esse nome e áudio'}),409
+ d=_load();item=next((x.copy() for x in d['recent'] if x.get('sound')==sound),{'key':key,'text':''})
+ try:
+  if old!=new:os.rename(old,new)
+ except OSError:return jsonify({'error':'Não foi possível renomear. Pare a reprodução e tente novamente.'}),409
+ item.update(name=name,sound='Chamadas/'+os.path.basename(new)[:-4])
+ d['recent']=[item]+[x for x in d['recent'] if x.get('sound')!=sound]
+ _save(d)
+ return jsonify({'call':item})
