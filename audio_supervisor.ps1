@@ -15,7 +15,9 @@ function Test-Code {
 
 function Start-AudioServer {
     Write-Host 'Iniciando AudioServer...'
-    return Start-Process -FilePath 'python' -ArgumentList 'audio_server.py' -WorkingDirectory $ProjectDir -PassThru
+    $logDir = Join-Path $ProjectDir 'logs'
+    New-Item -ItemType Directory -Path $logDir -Force | Out-Null
+    return Start-Process -FilePath 'python' -ArgumentList 'audio_server.py' -WorkingDirectory $ProjectDir -WindowStyle Hidden -RedirectStandardOutput (Join-Path $logDir 'python-stdout.log') -RedirectStandardError (Join-Path $logDir 'python-stderr.log') -PassThru
 }
 
 function Test-AudioServerHealth {
