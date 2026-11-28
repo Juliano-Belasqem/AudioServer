@@ -42,7 +42,7 @@ def save_settings():
  backup_settings()
  with open(SETTINGS_FILE,'w',encoding='utf-8') as f:json.dump(SETTINGS,f,ensure_ascii=False,indent=2)
 def version():
- try:return subprocess.run(['git','rev-parse','--short','HEAD'],cwd=PROJECT_DIR,capture_output=True,text=True,timeout=3,check=True).stdout.strip()
+ try:return subprocess.run(['git','rev-parse','--short','HEAD'],cwd=PROJECT_DIR,capture_output=True,text=True,timeout=3,check=True,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0)).stdout.strip()
  except Exception:return 'unknown'
 def ip():return request.remote_addr or 'unknown'
 def add_history(action,result,details='',scheduled_for=None):
