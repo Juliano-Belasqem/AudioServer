@@ -290,10 +290,17 @@ threading.Thread(target=queue_worker,daemon=True).start()
 def protection():
  allowed=SETTINGS.get('allowed_ips',[])
  if allowed and ip() not in allowed and ip() not in ('127.0.0.1','::1'):return jsonify({'error':'IP nao autorizado'}),403
- q=request_times[ip()];now=time.time()
- while q and now-q[0]>60:q.popleft()
- if len(q)>=120:return jsonify({'error':'Muitas requisicoes'}),429
- q.append(now)
+ # Separate read traffic from commands so polling cannot block playback.
+ read_only=request.method in ('GET','HEAD','OPTIONS')
+ limit=180 if read_only else 120
+ with lock:
+  q=request_times[(ip(),read_only)];now=time.monotonic()
+  while q and now-q[0]>=60:q.popleft()
+  if len(q)>=limit:
+   response=jsonify({'error':'Muitas requisicoes'})
+   response.headers['Retry-After']=str(max(1,int(60-(now-q[0]))+1))
+   return response,429
+  q.append(now)
 @app.get('/')
 def dashboard():return render_template('index.html')
 @app.get('/status')
